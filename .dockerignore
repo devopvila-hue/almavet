@@ -1,0 +1,7 @@
+.git
+**/node_modules
+server/data
+server/.env
+.abacusai-bot
+*.md
+.DS_Store

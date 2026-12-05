@@ -1,0 +1,37 @@
+# ============================================================
+#  AlmaVet — despliegue con HTTPS en un servidor propio
+#  Uso:  docker compose up -d --build
+#  Requiere: un dominio (ej. almavet.ro) apuntando a la IP del servidor,
+#            y el puerto 80/443 abiertos.
+# ============================================================
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env            # copia server/.env.example → .env y rellénalo
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+    volumes:
+      - almavet-data:/app/server/data
+    expose:
+      - "3000"
+
+  # HTTPS automático (Let's Encrypt) delante del backend
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  almavet-data:
+  caddy-data:
+  caddy-config:

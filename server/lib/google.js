@@ -26,14 +26,20 @@ const SCOPES = [
 
 const TOKEN_KEY = 'google_tokens';
 
+// En producción (HTTPS) el redirect tiene prioridad; si no se define, se deduce del host.
+function publicBaseUrl(req) {
+  if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/$/, '');
+  const proto = req.headers['x-forwarded-proto'] || req.protocol;
+  return `${proto}://${req.get('host')}`;
+}
+
 function isConfigured() {
   return !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
 
 function redirectUri(req) {
   if (process.env.GOOGLE_REDIRECT_URI) return process.env.GOOGLE_REDIRECT_URI;
-  const proto = req.headers['x-forwarded-proto'] || req.protocol;
-  return `${proto}://${req.get('host')}/auth/google/callback`;
+  return `${publicBaseUrl(req)}/auth/google/callback`;
 }
 
 /* ---------- Tokens (en la base de datos) ---------- */
@@ -317,6 +323,7 @@ module.exports = {
   SCOPES,
   isConfigured,
   buildAuthUrl,
+  publicBaseUrl,
   exchangeCode,
   getAccessToken,
   status,

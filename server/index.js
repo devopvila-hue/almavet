@@ -26,6 +26,8 @@ const SESSION_SECRET = process.env.SESSION_SECRET || 'dev-secret-change-me';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 
 app.disable('x-powered-by');
+// Detrás de un proxy HTTPS (Railway/Render/Caddy): confiar en X-Forwarded-*
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '64kb' }));
 app.use(cookieParser(SESSION_SECRET));
 
@@ -159,6 +161,8 @@ app.get('/api/health', (req, res) => {
     clinic: CLINIC.name,
     storage: db.driver,
     google: { configured: g.configured, connected: g.connected, account: g.account },
+    baseUrl: google.publicBaseUrl(req),
+    timezone: CLINIC.timezone,
     now: localParts(),
   });
 });
@@ -178,6 +182,7 @@ app.get('/api/config', (req, res) => {
     },
     googleConnected: google.status().connected,
     today: localParts().dateKey,
+    baseUrl: google.publicBaseUrl(req),
   });
 });
 
@@ -419,7 +424,7 @@ app.get('/auth/google/callback', async (req, res) => {
   const { code, state, error } = req.query;
   const expected = req.cookies.almavet_oauth_state;
   const done = (ok, msg) =>
-    res.redirect(`/admin.html?google=${ok ? 'ok' : 'error'}${msg ? `&msg=${encodeURIComponent(msg)}` : ''}`);
+    res.redirect(`${google.publicBaseUrl(req)}/admin.html?google=${ok ? 'ok' : 'error'}${msg ? `&msg=${encodeURIComponent(msg)}` : ''}`);
   if (error) return done(false, String(error));
   if (!code) return done(false, 'Cod lipsă');
   if (!state || !expected || state !== expected) return done(false, 'State invalid (reîncearcă)');
@@ -496,5 +501,7 @@ app.listen(PORT, () => {
   console.log(`     Sit + API:  http://localhost:${PORT}`);
   console.log(`     Admin:      http://localhost:${PORT}/admin.html`);
   console.log(`     Storage:    ${db.driver}`);
-  console.log(`     Google:     ${g.configured ? (g.connected ? `conectat (${g.account || '?'})` : 'configurat, neconectat') : 'NECONFIGURAT — vezi server/.env'}\n`);
+  console.log(`     Google:     ${g.configured ? (g.connected ? `conectat (${g.account || '?'})` : 'configurat, neconectat') : 'NECONFIGURAT — vezi server/.env'}`);
+  if (process.env.PUBLIC_BASE_URL) console.log(`     URL public: ${process.env.PUBLIC_BASE_URL}`);
+  console.log('');
 });

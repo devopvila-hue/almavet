@@ -1,0 +1,19 @@
+# Cambia almavet.ro por tu dominio real (y el email de avisos de certificado)
+{
+    email admin@almavet.ro
+}
+
+almavet.ro, www.almavet.ro {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "geolocation=(), microphone=(), camera=()"
+        -Server
+    }
+
+    reverse_proxy app:3000
+}

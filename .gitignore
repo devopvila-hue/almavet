@@ -23,3 +23,6 @@ Thumbs.db
 server/node_modules/
 server/.env
 server/data/
+
+# Despliegue (Docker / Railway / Render) — secretos
+.env

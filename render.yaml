@@ -1,0 +1,29 @@
+# Despliegue en Render (plan gratuito para probar; el disco persistente requiere plan de pago)
+services:
+  - type: web
+    name: almavet
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: GOOGLE_CALENDAR_ID
+        value: primary
+      - key: CLINIC_TIMEZONE
+        value: Europe/Bucharest
+      - key: CLINIC_EMAIL
+        sync: false
+      - key: NOTIFY_EMAILS
+        sync: false
