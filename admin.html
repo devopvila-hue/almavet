@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin · AlmaVet Cabinet Veterinar</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="styles.css?v=20261018-2200">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { padding-top: 0; }
+    .admin-page { padding-top: 96px; }
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      padding: 16px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      align-items: center;
+    }
+    .toolbar input[type="search"], .toolbar select {
+      padding: 10px 14px;
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 14px;
+      background: var(--bg);
+    }
+    .toolbar input[type="search"] { flex: 1; min-width: 220px; }
+    .tag-open, .tag-past {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .tag-open { background: var(--green-50); color: var(--green-700); }
+    .tag-past { background: rgba(150, 46, 34, .08); color: var(--red-700); }
+    .row-actions { display: flex; gap: 6px; }
+    .row-actions button {
+      padding: 6px 10px;
+      font-size: 12.5px;
+      border-radius: 8px;
+      background: var(--cream-100);
+      color: var(--ink-700);
+      font-weight: 600;
+    }
+    .row-actions button:hover { background: var(--red-600); color: var(--white); }
+    .admin-foot {
+      margin-top: 32px;
+      padding: 20px;
+      background: var(--green-50);
+      border-radius: var(--radius);
+      font-size: 13.5px;
+      color: var(--ink-700);
+      line-height: 1.55;
+    }
+    .admin-foot strong { color: var(--green-700); }
+    .notice {
+      padding: 14px 16px;
+      background: var(--cream-100);
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: var(--ink-500);
+    }
+  </style>
+</head>
+<body>
+
+<div class="admin-page container">
+  <a href="index.html" class="admin-back">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    Înapoi la site
+  </a>
+
+  <h1>Panou administrare AlmaVet</h1>
+  <p class="lead">Programările primite de la clienți. Datele sunt stocate local în acest browser.</p>
+
+  <div class="admin-stats" id="adminStats">
+    <!-- populated by JS -->
+  </div>
+
+  <div class="toolbar">
+    <input type="search" id="searchInput" placeholder="Caută după nume, telefon, animal, motiv...">
+    <select id="filterDay">
+      <option value="all">Toate zilele</option>
+      <option value="upcoming">Doar viitoare</option>
+      <option value="past">Doar trecute</option>
+    </select>
+    <button class="btn btn-ghost" id="exportBtn">Exportă CSV</button>
+    <button class="btn btn-ghost" id="clearBtn" style="color:#c1392b;border-color:rgba(193,57,43,.3)">Șterge tot</button>
+  </div>
+
+  <div id="bookingsWrap">
+    <!-- populated by JS -->
+  </div>
+
+  <div class="admin-foot">
+    <strong>Notă:</strong> acesta este un panou demonstrativ. Pentru ca Dr. Alexandra să primească automat email/SMS cu fiecare programare, în spatele acestei pagini se poate conecta un serviciu de tip backend (Formspree, Supabase, Firebase sau un API propriu). Spune-ne ce preferință ai și configurăm în 10 minute.
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'almavet_bookings_v1';
+const romanianDays = ['Duminică','Luni','Marți','Miercuri','Joi','Vineri','Sâmbătă'];
+const romanianMonths = ['ianuarie','februarie','martie','aprilie','mai','iunie','iulie','august','septembrie','octombrie','noiembrie','decembrie'];
+const pad = (n) => String(n).padStart(2, '0');
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function loadBookings() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+
+function saveBookings(arr) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+
+function isPast(b) {
+  const [y, m, d] = b.dateKey.split('-').map(Number);
+  const slot = new Date(y, m - 1, d, b.hour + 1, 0, 0);
+  return slot.getTime() < Date.now();
+}
+
+function formatDate(b) {
+  const [y, m, d] = b.dateKey.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return `${romanianDays[date.getDay()]}, ${d} ${romanianMonths[date.getMonth()]} ${y} · ${pad(b.hour)}:00 – ${pad(b.hour+1)}:00`;
+}
+
+function render() {
+  let bookings = loadBookings();
+  bookings.sort((a, b) => {
+    if (a.dateKey !== b.dateKey) return a.dateKey.localeCompare(b.dateKey);
+    return a.hour - b.hour;
+  });
+
+  // Stats
+  const total = bookings.length;
+  const upcoming = bookings.filter(b => !isPast(b)).length;
+  const today = bookings.filter(b => {
+    const [y, m, d] = b.dateKey.split('-').map(Number);
+    const t = new Date();
+    return y === t.getFullYear() && m === t.getMonth() + 1 && d === t.getDate();
+  }).length;
+  const pets = new Set(bookings.map(b => (b.petName || '').toLowerCase()).filter(Boolean)).size;
+
+  document.getElementById('adminStats').innerHTML = `
+    <div class="admin-stat"><strong>${total}</strong><span>Total programări</span></div>
+    <div class="admin-stat"><strong>${upcoming}</strong><span>Viitoare</span></div>
+    <div class="admin-stat"><strong>${today}</strong><span>Astăzi</span></div>
+    <div class="admin-stat"><strong>${pets}</strong><span>Animale unice</span></div>
+  `;
+
+  // Filter
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  const filterDay = document.getElementById('filterDay').value;
+  let filtered = bookings.filter(b => {
+    if (filterDay === 'upcoming' && isPast(b)) return false;
+    if (filterDay === 'past' && !isPast(b)) return false;
+    if (search) {
+      const blob = `${b.ownerName} ${b.phone} ${b.petName} ${b.petType} ${b.reason} ${b.notes}`.toLowerCase();
+      if (!blob.includes(search)) return false;
+    }
+    return true;
+  });
+
+  const wrap = document.getElementById('bookingsWrap');
+
+  if (!filtered.length) {
+    wrap.innerHTML = `
+      <div class="notice">
+        ${total ? 'Nicio programare nu se potrivește cu filtrul tău.' : 'Încă nu există programări. Fă una din pagina principală pentru a vedea cum funcționează.'}
+      </div>
+    `;
+    return;
+  }
+
+  const rows = filtered.map(b => `
+    <tr data-id="${b.id}">
+      <td><strong>${escapeHtml(b.ownerName)}</strong><br><small style="color:var(--ink-500)"><a href="tel:${escapeHtml(b.phone)}">${escapeHtml(b.phone)}</a></small></td>
+      <td>${escapeHtml(b.petName)} <small style="color:var(--ink-500)">(${escapeHtml(b.petType)})</small></td>
+      <td>${escapeHtml(b.reason)}</td>
+      <td>${formatDate(b)} ${isPast(b) ? '<span class="tag-past">Trecut</span>' : '<span class="tag-open">Viitor</span>'}</td>
+      <td><small style="color:var(--ink-500);font-family:monospace">${b.id.slice(0,12)}</small></td>
+      <td class="row-actions">
+        <button onclick="deleteBooking('${b.id}')">Șterge</button>
+      </td>
+    </tr>
+  `).join('');
+
+  wrap.innerHTML = `
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Stăpân</th>
+          <th>Animal</th>
+          <th>Motiv</th>
+          <th>Data & ora</th>
+          <th>Cod</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function deleteBooking(id) {
+  if (!confirm('Sigur ștergi această programare?')) return;
+  const bookings = loadBookings().filter(b => b.id !== id);
+  saveBookings(bookings);
+  render();
+}
+
+function exportCSV() {
+  const bookings = loadBookings();
+  if (!bookings.length) { alert('Nu există programări de exportat.'); return; }
+  const headers = ['Cod','Data','Oră început','Oră sfârșit','Stăpân','Telefon','Animal','Tip animal','Motiv','Detalii','Creat la'];
+  const csv = [headers.join(',')];
+  bookings.forEach(b => {
+    const [y, m, d] = b.dateKey.split('-').map(Number);
+    const cells = [
+      b.id, b.dateKey, `${pad(b.hour)}:00`, `${pad(b.hour+1)}:00`,
+      b.ownerName, b.phone, b.petName, b.petType, b.reason,
+      (b.notes || '').replace(/\n/g, ' '),
+      b.createdAt,
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+    csv.push(cells.join(','));
+  });
+  const blob = new Blob(["\uFEFF" + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `almavet-programari-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearAll() {
+  if (!confirm('Ștergi TOATE programările? Acțiunea e ireversibilă.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  render();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('searchInput').addEventListener('input', render);
+  document.getElementById('filterDay').addEventListener('change', render);
+  document.getElementById('exportBtn').addEventListener('click', exportCSV);
+  document.getElementById('clearBtn').addEventListener('click', clearAll);
+  render();
+});
+</script>
+</body>
+</html>

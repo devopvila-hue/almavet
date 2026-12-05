@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="100%" height="100%">
+  <!--
+    AlmaVet · Cabinet Veterinar Slobozia
+    Logo vectorial limpio, basado en el letrero físico de la clínica.
+    Paleta:
+      - crema fondo   #F4E9D6
+      - burdeos aro   #6E1D1D
+      - rojo huella   #D4253A
+      - gris oscuro   #2A2A2A
+      - verde marca   #2F7A4D
+    Layout dentro del círculo (cx=130, cy=130, r=118):
+      - 4 almohadillas superiores    y 56 – 92
+      - almohadilla principal        y 92 – 162
+      - cruz médica                  y 116 – 152
+      - texto AlmaVet (baseline)     y 215
+  -->
+
+  <defs>
+    <radialGradient id="rim" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#8A2C2C"/>
+      <stop offset="100%" stop-color="#5A1414"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Disco crema con aro burdeos -->
+  <circle cx="130" cy="130" r="118" fill="#F4E9D6" stroke="url(#rim)" stroke-width="8"/>
+
+  <!-- Huella roja -->
+  <g fill="#D4253A">
+    <!-- 4 almohadillas superiores en arco -->
+    <ellipse cx="78"  cy="86"  rx="13" ry="17" transform="rotate(-22 78 86)"/>
+    <ellipse cx="108" cy="70"  rx="14" ry="19"/>
+    <ellipse cx="152" cy="70"  rx="14" ry="19"/>
+    <ellipse cx="182" cy="86"  rx="13" ry="17" transform="rotate(22 182 86)"/>
+
+    <!-- Almohadilla principal con forma de corazón redondeado -->
+    <path d="M 130 100
+             C 106 100,  86 118,  82 144
+             C  78 170,  88 190, 110 200
+             C 120 205, 140 205, 150 200
+             C 172 190, 182 170, 178 144
+             C 174 118, 154 100, 130 100 Z"/>
+  </g>
+
+  <!-- Cruz médica blanca sobre la almohadilla principal -->
+  <g fill="#F4E9D6">
+    <rect x="124" y="128" width="12" height="46" rx="2"/>
+    <rect x="106" y="146" width="48" height="12" rx="2"/>
+  </g>
+
+  <!-- Texto AlmaVet — un único <text> centrado + tspan coloreado.
+       El navegador calcula el espaciado entre Alma y Vet, NO hay solape. -->
+  <text x="130" y="215"
+        text-anchor="middle"
+        font-family="'Quicksand', 'Nunito', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+        font-weight="700"
+        font-size="32"
+        letter-spacing="-0.5">
+    <tspan fill="#2A2A2A">Alma</tspan><tspan fill="#2F7A4D">Vet</tspan>
+  </text>
+</svg>
