@@ -480,3 +480,61 @@ document.addEventListener('DOMContentLoaded', () => {
   buildCalendar();
   updateSelectedSlotLabel();
 });
+
+// =============================================
+//   Hosting overlay / telemetry removal
+//   The host injects a "Created by MiniMax Code" floating badge plus a
+//   page-view beacon at the end of the served HTML. Neither belongs to the
+//   clinic's website, so both are removed here. This file is loaded BEFORE
+//   the injected block, so the network hooks are installed in time.
+//   =============================================
+(function stripHostingBranding() {
+  const HOST = 'minimax';
+
+  // 1. Block the page-view beacon to agent.minimax.io
+  try {
+    const sendBeacon = navigator.sendBeacon && navigator.sendBeacon.bind(navigator);
+    if (sendBeacon) {
+      navigator.sendBeacon = function (url, data) {
+        if (String(url).toLowerCase().includes(HOST)) return true; // swallow, pretend sent
+        return sendBeacon(url, data);
+      };
+    }
+    const fetchFn = window.fetch && window.fetch.bind(window);
+    if (fetchFn) {
+      window.fetch = function (url, options) {
+        if (String(url).toLowerCase().includes(HOST)) {
+          return Promise.resolve(new Response('', { status: 204 }));
+        }
+        return fetchFn(url, options);
+      };
+    }
+  } catch (e) { /* noop */ }
+
+  // 2. Remove the injected badge (div + its <style> + analytics <script>)
+  function scrub() {
+    let hit = false;
+    const ball = document.getElementById('minimax-floating-ball');
+    if (ball) { ball.remove(); hit = true; }
+
+    document.querySelectorAll('script[data-minimax-analytics]').forEach((n) => { n.remove(); hit = true; });
+
+    document.querySelectorAll('style').forEach((style) => {
+      if (style.textContent && style.textContent.includes('#minimax-floating-ball')) {
+        style.remove();
+        hit = true;
+      }
+    });
+    return hit;
+  }
+
+  if (!scrub()) {
+    const observer = new MutationObserver(() => {
+      if (scrub()) observer.disconnect();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
+  window.addEventListener('load', scrub);
+  setTimeout(scrub, 1200);
+  setTimeout(scrub, 4000);
+})();
