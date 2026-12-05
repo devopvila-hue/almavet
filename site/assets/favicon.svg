@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="64" height="64">
+  <!--
+    Favicon AlmaVet · optimizado para tamaños pequeños (16/32/64px)
+    Misma estructura que logo.svg pero con stroke más grueso y
+    sin texto para máxima legibilidad en tabs/bookmarks.
+  -->
+  <defs>
+    <radialGradient id="rimFav" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#8A2C2C"/>
+      <stop offset="100%" stop-color="#5A1414"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="130" cy="130" r="118" fill="#F4E9D6" stroke="url(#rimFav)" stroke-width="10"/>
+
+  <g fill="#D4253A">
+    <ellipse cx="78"  cy="86"  rx="13" ry="17" transform="rotate(-22 78 86)"/>
+    <ellipse cx="108" cy="70"  rx="14" ry="19"/>
+    <ellipse cx="152" cy="70"  rx="14" ry="19"/>
+    <ellipse cx="182" cy="86"  rx="13" ry="17" transform="rotate(22 182 86)"/>
+
+    <path d="M 130 100
+             C 106 100,  86 118,  82 144
+             C  78 170,  88 190, 110 200
+             C 120 205, 140 205, 150 200
+             C 172 190, 182 170, 178 144
+             C 174 118, 154 100, 130 100 Z"/>
+  </g>
+
+  <g fill="#F4E9D6">
+    <rect x="124" y="128" width="12" height="46" rx="2"/>
+    <rect x="106" y="146" width="48" height="12" rx="2"/>
+  </g>
+</svg>
