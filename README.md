@@ -5,6 +5,10 @@ con **backend propio**: reservas online reales, panel de administración y **sin
 Google Calendar** usando la cuenta de Gmail del cabinet.
 
 > La descripción original del sitio estático está en [`README-site.md`](README-site.md).
+>
+> **Publicar online con HTTPS:** guía paso a paso en [`DEPLOY.md`](DEPLOY.md)
+> (Railway, Render o VPS con Docker + Caddy), incluido el volumen para la base de datos
+> y las variables que hay que configurar.
 
 ---
 
