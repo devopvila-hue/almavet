@@ -98,6 +98,31 @@ por llamadas `fetch()` a una API y el resto del sitio sigue igual.
 
 ---
 
+## Repositorio
+
+GitHub (privado): **https://github.com/devopvila-hue/almavet**
+
+- Rama `main` → código fuente del sitio (en `site/`)
+- Rama `gh-pages` → el sitio en la raíz, lista para activar GitHub Pages
+  (GitHub Pages no se puede activar en repos privados con plan Free)
+
+```bash
+# Publicar cambios en la rama gh-pages
+git subtree push --prefix site origin gh-pages
+```
+
+---
+
+## Hosting
+
+Producción: https://nez7zu4s5urth.space.minimax.io
+
+El hosting inyecta en cada página un badge flotante «Created by MiniMax Code»
+y un beacon de analítica. `site/script.js` los elimina y bloquea la
+telemetría en tiempo de ejecución (bloque `stripHostingBranding`).
+
+---
+
 ## Despliegue
 
 Sitio 100% estático: sirve la carpeta `site/` tal cual desde cualquier hosting
