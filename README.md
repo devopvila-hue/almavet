@@ -1,30 +1,144 @@
 # AlmaVet — Cabinet Veterinar Slobozia
 
-Sitio web en **rumano nativo** para la clínica veterinaria AlmaVet, en Slobozia (Ialomița, Rumanía).
-Sitio estático: HTML + CSS + JavaScript vanilla, sin dependencias ni build step.
+Sitio web en **rumano nativo** para la clínica veterinaria AlmaVet, en Slobozia (Ialomița, Rumanía),
+con **backend propio**: reservas online reales, panel de administración y **sincronización con
+Google Calendar** usando la cuenta de Gmail del cabinet.
 
-**Producción:** https://nez7zu4s5urth.space.minimax.io
+> La descripción original del sitio estático está en [`README-site.md`](README-site.md).
 
 ---
 
 ## Estructura
 
 ```
-ALMAVET/
-├── site/                 ← el sitio (esta es la carpeta que se despliega)
-│   ├── index.html        página principal, 9 secciones en rumano
-│   ├── admin.html        panel de administración de reservas
-│   ├── styles.css        sistema de diseño + responsive
-│   ├── script.js         calendario, reservas, estado abierto/cerrado
-│   └── assets/
-│       ├── logo.svg      logo vectorial (huella + cruz + "AlmaVet")
-│       ├── favicon.svg   favicon optimizado 16/32/64px
-│       ├── clinica-exterior.jpg
-│       ├── clinica-entrada.jpg
-│       └── clinica-fachada.jpg
-├── .gitignore
-└── README.md
+almavet/
+├── site/                     ← el sitio (front-end)
+│   ├── index.html            página principal, 9 secciones en rumano
+│   ├── admin.html            panel de administración (login + reservas + Google)
+│   ├── styles.css            sistema de diseño + responsive
+│   ├── script.js             calendario, reservas (API), estado abierto/cerrado
+│   └── assets/               logo, favicon y fotos
+├── server/                   ← backend (Node.js + Express)
+│   ├── index.js              API REST + panel + OAuth de Google
+│   ├── lib/google.js         OAuth 2.0 y Google Calendar API (sin dependencias)
+│   ├── lib/db.js             SQLite (node:sqlite) con fallback JSON
+│   ├── lib/clinic.js         horario, huecos de 1 hora, zona horaria
+│   ├── .env.example          plantilla de configuración (copiar a .env)
+│   └── data/                 base de datos local (ignorada por git)
+├── package.json
+└── .gitignore
 ```
+
+---
+
+## Arranque rápido (local)
+
+```bash
+# 1) dependencias del backend
+npm --prefix server install
+
+# 2) configuración
+cp server/.env.example server/.env
+#    → edita server/.env (al menos ADMIN_PASSWORD y SESSION_SECRET)
+
+# 3) arrancar
+npm start            # http://localhost:3000
+#    sitio:  http://localhost:3000/
+#    panel:  http://localhost:3000/admin.html
+```
+
+Requisitos: **Node.js 18+** (recomendado 22.5+, donde `node:sqlite` está disponible; si no,
+la base de datos se guarda en `server/data/almavet.json` automáticamente).
+
+---
+
+## Conectar la cuenta de Gmail (Google Calendar)
+
+La cuenta **no** se escribe en ningún archivo: se autoriza con OAuth desde el panel.
+
+1. Entra en [Google Cloud Console](https://console.cloud.google.com/) y crea un proyecto.
+2. **APIs y servicios → Biblioteca** → activa **Google Calendar API**.
+   (Opcional, para los avisos por email: activa también **Gmail API**.)
+3. **Pantalla de consentimiento OAuth** → tipo **Externo** → añade la dirección Gmail del
+   cabinet como *usuario de prueba* (o publica la app si quieres que el permiso dure).
+4. **Credenciales → Crear credenciales → ID de cliente de OAuth** → tipo **Aplicación web**.
+   - URI de redirección autorizado:
+     `http://localhost:3000/auth/google/callback`
+     (en producción: `https://TU-DOMINIO/auth/google/callback`)
+5. Copia **Client ID** y **Client Secret** en `server/.env`:
+
+   ```env
+   GOOGLE_CLIENT_ID=xxxxx.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=xxxxx
+   GOOGLE_REDIRECT_URI=http://localhost:3000/auth/google/callback
+   GOOGLE_CALENDAR_ID=primary          # o el ID de un calendario "AlmaVet — Programări"
+   ```
+
+6. Reinicia el servidor y abre **`/admin.html`** → tarjeta **Sincronizare Google Calendar**
+   → botón **«🔗 Conectează Gmail / Google Calendar»** → elige la cuenta y acepta.
+
+Desde ese momento:
+
+- Cada reserva de la web **crea un evento** de 1 hora en el calendario, con nombre del dueño,
+  teléfono, email, animal, motivo y código.
+- Las **horas ocupadas** en el calendario (incluidos eventos personales) **dejan de estar
+  disponibles** en la web (free/busy).
+- Cancelar o borrar una reserva en el panel **borra el evento** del calendario.
+- «↻ Retrimite programările în calendar» re-sincroniza las reservas futuras.
+- Si `NOTIFY_EMAILS` o `CLINIC_EMAIL` están definidos, se envía un **aviso por email** al
+  cabinet por cada reserva nueva (usa la Gmail conectada, permiso `gmail.send`).
+
+---
+
+## API
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/health` | estado del servidor, base de datos y Google |
+| GET | `/api/config` | datos públicos del cabinet (horario, teléfono…) |
+| GET | `/api/availability?from=YYYY-MM-DD` | huecos ocupados (`["2026-03-04_14", …]`) |
+| POST | `/api/bookings` | crear reserva (valida hueco, guarda, sincroniza Google) |
+| GET | `/api/bookings/:id` | consultar una reserva por código |
+| POST | `/api/bookings/:id/cancel` | cancelar por código |
+| POST | `/api/admin/login` | login del panel (cookie firmada, 12 h) |
+| GET | `/api/admin/bookings` | listar todas (requiere sesión) |
+| POST | `/api/admin/bookings` | crear reserva manualmente |
+| PATCH | `/api/admin/bookings/:id` | editar / cambiar estado |
+| DELETE | `/api/admin/bookings/:id` | borrar (y borrar el evento de Google) |
+| GET | `/api/admin/export.csv` | exportar a CSV |
+| GET | `/api/admin/google/status` | estado de la conexión + calendarios |
+| GET | `/api/admin/google/connect` | URL de autorización de Google |
+| GET | `/auth/google/callback` | retorno de Google (OAuth) |
+| POST | `/api/admin/google/disconnect` | desconectar y revocar el permiso |
+| POST | `/api/admin/google/resync` | reenviar reservas futuras al calendario |
+
+---
+
+## Seguridad
+
+- `ADMIN_PASSWORD` y `SESSION_SECRET` son obligatorios en `server/.env`; nunca se suben al repo.
+- Los tokens de Google se guardan solo en la base de datos local del servidor
+  (permisos `calendar.events`, `calendar.readonly`, `gmail.send`); se pueden revocar desde
+  el panel o desde la cuenta de Google.
+- Límite de peticiones en reservas y login, validación y saneado de todos los campos.
+- En producción sirve el backend detrás de **HTTPS** (reverse proxy) y usa un
+  `SESSION_SECRET` largo y aleatorio. La cookie de sesión pasa a `Secure` automáticamente
+  cuando el sitio está en HTTPS.
+
+---
+
+## Despliegue
+
+El backend sirve también el sitio estático, así que **un solo proceso** basta:
+
+- **VPS / Docker / Railway / Render / Fly.io**: `npm --prefix server install` y
+  `npm start`, con las variables de `.env` en el panel del proveedor.
+- Recuerda añadir `https://TU-DOMINIO/auth/google/callback` como URI de redirección en
+  Google Cloud y actualizar `GOOGLE_REDIRECT_URI`.
+- Si el sitio se publica aparte (por ejemplo, en un hosting estático), define en
+  `index.html` / `admin.html`, antes de los scripts:
+  `<script>window.ALMAVET_API_BASE = 'https://api.tu-dominio.ro/api';</script>`
+  y `CORS_ORIGIN=https://tu-dominio.ro` en `server/.env`.
 
 ---
 
@@ -44,98 +158,3 @@ ALMAVET/
 **Servicios (12):** Consultații · Tratamente · Vaccinări · Microcipări · Deparazitări ·
 Eliberări pașapoarte · Analize hematologice · Analize biochimice · Examene paraclinice ·
 Chirurgie · Ecografie · Salon Cosmetică Felină și Canină
-
----
-
-## Funcionalidades
-
-**Reservas online (3 pasos, flujo corto):**
-1. Elige día y hora en el calendario (slots de 1 hora, 12:00–20:00)
-2. Al tocar una hora **se abre directamente el formulario** — sin botones intermedios
-3. Rellena: numele tău, telefon, numele animalului, tipul animalului, motivul vizitei, detalii
-
-El calendario **salta automáticamente a la primera semana con horas libres**, así nunca
-muestra una semana entera en gris.
-
-**Estado abierto/cerrado en tiempo real:** se evalúa el día y la hora actuales.
-Domingos y fuera de 12:00–20:00 muestra «Închis · Luni 12:00» en rojo. Se refresca cada 60s.
-
-**Panel admin** (`/admin.html`): estadísticas, tabla de reservas, búsqueda,
-export a CSV y eliminación de reservas.
-
----
-
-## Personalización rápida
-
-Todo lo editable está en `site/script.js` (bloque `CLINIC`):
-
-```js
-const CLINIC = {
-  name: 'AlmaVet',
-  phone: '+40799587066',
-  whatsapp: '40799587066',
-  openHour: 12,        // hora de apertura
-  closeHour: 20,       // hora de cierre (último slot = closeHour - 1)
-  closedDays: [0],     // 0 = domingo
-};
-```
-
-- **Servicios del formulario**: `site/index.html`, `<select name="reason">`
-- **Campos del formulario**: `site/index.html`, `<form id="bookingForm">`
-- **Colores y tipografía**: `site/styles.css`, bloque `:root` (variables CSS)
-
----
-
-## Backend
-
-Las reservas se guardan en **`localStorage`** del navegador (`almavet_bookings_v1`),
-con una función `seedDemoBookings()` que carga 13 reservas de demo en la primera visita
-para que el calendario y el panel admin no se vean vacíos.
-
-**Para producción real** hay que sustituirlo por un backend. El punto de conexión es
-`loadBookings()` / `addBooking()` en `site/script.js` — basta cambiar esas dos funciones
-por llamadas `fetch()` a una API y el resto del sitio sigue igual.
-
----
-
-## Repositorio
-
-GitHub (privado): **https://github.com/devopvila-hue/almavet**
-
-- Rama `main` → código fuente del sitio (en `site/`)
-- Rama `gh-pages` → el sitio en la raíz, lista para activar GitHub Pages
-  (GitHub Pages no se puede activar en repos privados con plan Free)
-
-```bash
-# Publicar cambios en la rama gh-pages
-git subtree push --prefix site origin gh-pages
-```
-
----
-
-## Hosting
-
-Producción: https://nez7zu4s5urth.space.minimax.io
-
-El hosting inyecta en cada página un badge flotante «Created by MiniMax Code»
-y un beacon de analítica. `site/script.js` los elimina y bloquea la
-telemetría en tiempo de ejecución (bloque `stripHostingBranding`).
-
----
-
-## Despliegue
-
-Sitio 100% estático: sirve la carpeta `site/` tal cual desde cualquier hosting
-(Netlify, Vercel, GitHub Pages, Cloudflare Pages, nginx…).
-
-Producción actual: https://nez7zu4s5urth.space.minimax.io
-
-> `script.js` y `styles.css` se referencian con query string (`?v=…`) para forzar
-> la recarga de caché en el navegador de los clientes tras cada actualización.
-
----
-
-## Stack
-
-HTML5 · CSS3 (custom properties, grid, flexbox) · JavaScript vanilla (ES2020) ·
-SVG inline para iconos y logo. Sin frameworks, sin bundler, sin dependencias.

@@ -1377,3 +1377,104 @@ h3 { font-size: 1.4rem; margin-bottom: 12px; }
   .admin-stats { grid-template-columns: 1fr 1fr; }
   .admin-table { display: block; overflow-x: auto; }
 }
+/* =============================================
+   SYNC NOTICE / FORM MESSAGE  (conexión con el backend)
+   ============================================= */
+.sync-notice {
+  margin: 16px 0 0;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  line-height: 1.5;
+  background: var(--cream-100);
+  color: var(--ink-500);
+  border: 1px solid var(--line);
+}
+.sync-notice.ok {
+  background: var(--green-50);
+  color: var(--green-700);
+  border-color: var(--green-200);
+}
+.sync-notice.warn {
+  background: #fdf3e7;
+  color: #8a5a1b;
+  border-color: #f0dcbe;
+}
+.form-message {
+  margin: 4px 0 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+}
+.form-message.error {
+  background: rgba(193, 57, 43, .08);
+  color: var(--red-700);
+  border: 1px solid rgba(193, 57, 43, .18);
+}
+.form-message.success {
+  background: var(--green-50);
+  color: var(--green-700);
+  border: 1px solid var(--green-200);
+}
+button[type="submit"]:disabled { opacity: .6; cursor: progress; }
+/* =============================================
+   MEJORAS — accesibilidad, foco, galería, footer
+   ============================================= */
+/* Skip link accesible */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 999;
+  padding: 10px 16px;
+  background: var(--green-700);
+  color: var(--white);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  font-weight: 600;
+  transition: top .2s ease;
+}
+.skip-link:focus { top: 0; }
+
+/* Foco visible para navegación con teclado */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.slot:focus-visible {
+  outline: 3px solid var(--green-500);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Respeta a quien prefiere menos movimiento */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
+
+/* Aparición suave de las secciones al hacer scroll */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+/* Galería: las imágenes abren en grande al pulsar */
+.gfig { cursor: zoom-in; }
+.gfig img { transition: transform .5s ease, filter .5s ease; }
+.gfig:hover img { transform: scale(1.03); filter: brightness(1.03); }
+
+/* Tarjetas con foco y hover más claros */
+.service-card, .about-card, .review-card, .team-card { transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease; }
+
+/* Pie de página: enlaces con subrayado al pasar */
+.footer a { transition: color .2s ease; }
+.footer a:hover { color: var(--green-500); }
+
+/* Estado de carga del calendario */
+.calendar-grid.is-loading { opacity: .55; pointer-events: none; transition: opacity .2s ease; }
+
+

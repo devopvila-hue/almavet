@@ -17,6 +17,12 @@ const CLINIC = {
 
 const STORAGE_KEY = 'almavet_bookings_v1';
 
+// =========== API (backend AlmaVet) ===========
+// En producción, si el sitio está en el mismo dominio que el backend, basta '/api'.
+// Si el backend está en otro dominio, pon aquí la URL, p.ej. 'https://api.almavet.ro/api'.
+const API_BASE = (window.ALMAVET_API_BASE || '/api');
+let apiOnline = false;
+
 // =========== STATE ===========
 const state = {
   weekOffset: 0,
@@ -75,56 +81,76 @@ function saveBookings(arr) {
   } catch (e) { /* quota exceeded, ignore */ }
 }
 
-function seedDemoBookings() {
-  // Seed some realistic-looking bookings for the next 2 weeks so calendar looks alive
-  if (localStorage.getItem(STORAGE_KEY)) return;
 
-  const today = startOfDay(new Date());
-  const seed = [];
-  const demoSlots = [
-    { dayOffset: 0, hour: 14 }, // today
-    { dayOffset: 0, hour: 18 },
-    { dayOffset: 1, hour: 13 },
-    { dayOffset: 1, hour: 17 },
-    { dayOffset: 2, hour: 12 },
-    { dayOffset: 3, hour: 15 },
-    { dayOffset: 3, hour: 19 },
-    { dayOffset: 5, hour: 14 },
-    { dayOffset: 6, hour: 12 },
-    { dayOffset: 7, hour: 16 },
-    { dayOffset: 8, hour: 13 },
-    { dayOffset: 9, hour: 18 },
-    { dayOffset: 10, hour: 15 },
-  ];
-  const names = [
-    { ownerName: 'Andrei Pop',    petName: 'Azor',   petType: 'câine',  reason: 'Vaccinare' },
-    { ownerName: 'Maria Iancu',   petName: 'Luna',   petType: 'pisică', reason: 'Consultație de rutină' },
-    { ownerName: 'Cristian V.',   petName: 'Max',    petType: 'câine',  reason: 'Deparazitare' },
-    { ownerName: 'Elena Stancu',  petName: 'Mia',    petType: 'pisică', reason: 'Microcipare' },
-    { ownerName: 'Vlad Marinescu',petName: 'Rex',    petType: 'câine',  reason: 'Ecografie' },
-    { ownerName: 'Ioana Petre',   petName: 'Toby',   petType: 'câine',  reason: 'Analize' },
-    { ownerName: 'George Albu',   petName: 'Pufi',   petType: 'pisică', reason: 'Salon cosmetică' },
-    { ownerName: 'Simona Dinu',   petName: 'Rocky',  petType: 'câine',  reason: 'Chirurgie' },
-    { ownerName: 'Răzvan I.',     petName: 'Kitty',  petType: 'pisică', reason: 'Eliberare pașaport' },
-  ];
-  demoSlots.forEach((s, i) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() + s.dayOffset);
-    const seedName = names[i % names.length];
-    seed.push({
-      id: 'demo-' + Date.now() + '-' + i,
-      dateKey: formatDateKey(d),
-      hour: s.hour,
-      ...seedName,
-      phone: '07' + pad((i * 31) % 100) + ' ' + pad((i * 17 + 5) % 100) + ' ' + pad((i * 53 + 13) % 100),
-      notes: '',
-      createdAt: new Date().toISOString(),
-    });
+// Ocuparea sloturilor: backend-ul (baza de date + Google Calendar) este sursa de adevăr.
+// `remoteBusy` se completează la pornire și după fiecare programare.
+let remoteBusy = null; // Set de chei "YYYY-MM-DD_h"
+let availabilityPromise = null;
+
+async function apiFetch(path, options = {}) {
+  const res = await fetch(API_BASE + path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
   });
-  saveBookings(seed);
+  let json = null;
+  try { json = await res.json(); } catch (e) { /* răspuns fără JSON */ }
+  if (!res.ok) {
+    const err = new Error((json && json.error) || `Eroare ${res.status}`);
+    err.status = res.status;
+    err.payload = json;
+    throw err;
+  }
+  return json;
+}
+
+function todayKey() {
+  return formatDateKey(new Date());
+}
+
+async function loadAvailability(force = false) {
+  if (availabilityPromise && !force) return availabilityPromise;
+  availabilityPromise = (async () => {
+    try {
+      const data = await apiFetch(`/availability?from=${todayKey()}`);
+      remoteBusy = new Set(data.busy || []);
+      apiOnline = true;
+      setBackendBanner(false, data.googleConnected);
+      return remoteBusy;
+    } catch (e) {
+      apiOnline = false;
+      remoteBusy = null;
+      setBackendBanner(true, false);
+      return null;
+    }
+  })();
+  return availabilityPromise;
+}
+
+function setBackendBanner(offline, googleConnected) {
+  const el = $('#syncNotice');
+  if (!el) return;
+  if (offline) {
+    el.className = 'sync-notice warn';
+    el.innerHTML = '⚠️ Momentan nu se poate verifica disponibilitatea în timp real. ' +
+      'Completează formularul — cabinetul te va suna pentru confirmare.';
+    el.hidden = false;
+  } else if (!googleConnected) {
+    el.className = 'sync-notice';
+    el.innerHTML = 'ℹ️ Programările online sunt active. Calendarul cabinetului se sincronizează în curând cu Google Calendar.';
+    el.hidden = false;
+  } else {
+    el.className = 'sync-notice ok';
+    el.innerHTML = '✅ Disponibilitate în timp real, sincronizată cu calendarul cabinetului.';
+    el.hidden = false;
+  }
 }
 
 function getBookedSlots() {
+  if (remoteBusy) {
+    const map = {};
+    remoteBusy.forEach((k) => { map[k] = { remote: true }; });
+    return map;
+  }
   const all = loadBookings();
   const map = {};
   all.forEach(b => {
@@ -138,6 +164,15 @@ function addBooking(booking) {
   const all = loadBookings();
   all.push(booking);
   saveBookings(all);
+}
+
+async function createBooking(payload) {
+  const data = await apiFetch('/bookings', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  if (remoteBusy) remoteBusy.add(payload.dateKey + '_' + payload.hour);
+  return data;
 }
 
 function isPastSlot(dateKey, hour) {
@@ -305,36 +340,76 @@ function goToStep(n) {
 }
 
 // =========== FORM ===========
-function handleBookingSubmit(e) {
+async function handleBookingSubmit(e) {
   e.preventDefault();
   const form = e.target;
   const data = Object.fromEntries(new FormData(form).entries());
 
   if (!state.selectedSlot) {
-    alert('Te rog alege mai întâi un slot din calendar.');
+    showFormMessage('Te rog alege mai întâi un slot din calendar.', 'error');
     goToStep(1);
     return;
   }
 
   if (!data.ownerName || !data.phone || !data.petName || !data.petType || !data.reason) {
-    alert('Completează toate câmpurile obligatorii.');
+    showFormMessage('Completează toate câmpurile obligatorii.', 'error');
     return;
   }
 
-  const booking = {
-    id: 'bk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+  const payload = {
     dateKey: state.selectedSlot.dateKey,
     hour: state.selectedSlot.hour,
     ownerName: data.ownerName.trim(),
     phone: data.phone.trim(),
+    email: (data.email || '').trim(),
     petName: data.petName.trim(),
     petType: data.petType,
     reason: data.reason,
     notes: (data.notes || '').trim(),
-    createdAt: new Date().toISOString(),
   };
 
-  addBooking(booking);
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const originalLabel = submitBtn ? submitBtn.innerHTML : '';
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = 'Se trimite…'; }
+  showFormMessage('', null);
+
+  let booking;
+  let saved = false;          // guardada en el backend
+  let syncedToGoogle = false; // además, añadida a Google Calendar
+  let googlePending = false;  // guardada, pero Google falló: se reintentará
+  try {
+    const result = await createBooking(payload);
+    booking = result.booking;
+    saved = true;
+    syncedToGoogle = !!result.syncedToGoogle;
+    googlePending = !!result.googleError;
+    apiOnline = true;
+  } catch (err) {
+    if (err.status === 409) {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalLabel; }
+      showFormMessage('Din păcate, acest slot tocmai a fost ocupat. Te rugăm alege altă oră.', 'error');
+      await loadAvailability(true);
+      state.selectedSlot = null;
+      goToStep(1);
+      buildCalendar();
+      return;
+    }
+    if (err.status === 422) {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalLabel; }
+      showFormMessage(err.message || 'Verifică datele introduse.', 'error');
+      return;
+    }
+    // Backend indisponibil → se păstrează local, cabinetul confirmă telefonic
+    booking = {
+      id: 'local_' + Date.now().toString(36),
+      ...payload,
+      createdAt: new Date().toISOString(),
+      offline: true,
+    };
+    addBooking(booking);
+    saved = false;
+  }
+  if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalLabel; }
 
   // Populate confirm summary
   const [y, m, d] = booking.dateKey.split('-').map(Number);
@@ -348,8 +423,24 @@ function handleBookingSubmit(e) {
     <div class="summary-row"><strong>Animal</strong><span>${escapeHtml(booking.petName)} (${escapeHtml(booking.petType)})</span></div>
     <div class="summary-row"><strong>Motiv</strong><span>${escapeHtml(booking.reason)}</span></div>
     ${booking.notes ? `<div class="summary-row"><strong>Detalii</strong><span>${escapeHtml(booking.notes)}</span></div>` : ''}
-    <div class="summary-row"><strong>Cod programare</strong><span style="font-family:monospace;font-size:12px">${booking.id}</span></div>
+    <div class="summary-row"><strong>Cod programare</strong><span style="font-family:monospace;font-size:12px">${escapeHtml(booking.id)}</span></div>
+    <div class="summary-row"><strong>Status</strong><span>${syncedToGoogle
+      ? '✅ Înregistrată · adăugată în calendarul cabinetului'
+      : (saved
+        ? (googlePending
+          ? '✅ Înregistrată · se adaugă în calendarul cabinetului'
+          : '✅ Înregistrată la cabinet')
+        : '⏳ Înregistrată local · confirmare telefonică')}</span></div>
   `;
+
+  const confirmTitle = $('#confirmTitle');
+  if (confirmTitle) confirmTitle.textContent = 'Programarea ta a fost înregistrată!';
+  const confirmLead = $('#confirmLead');
+  if (confirmLead) {
+    confirmLead.textContent = (syncedToGoogle || saved)
+      ? 'Am salvat slotul și datele tale în agenda cabinetului. Dr. Alexandra te va contacta pentru confirmare.'
+      : 'Am salvat slotul și datele tale. Dr. Alexandra te va contacta telefonic pentru confirmare.';
+  }
 
   // Reset selection & form
   state.selectedSlot = null;
@@ -362,6 +453,14 @@ function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
+}
+
+function showFormMessage(msg, type) {
+  const el = $('#formMessage');
+  if (!el) { if (msg) alert(msg); return; }
+  el.textContent = msg || '';
+  el.className = 'form-message' + (type ? ' ' + type : '');
+  el.hidden = !msg;
 }
 
 // =========== OPEN/CLOSED STATUS (real-time) ===========
@@ -435,6 +534,59 @@ function setupNavbar() {
   }
 }
 
+// =========== REVEAL ON SCROLL ===========
+function setupReveal() {
+  const targets = $$('.section-head, .about-card, .service-card, .team-card, .schedule-card, .gfig, .review-card, .contact-info, .contact-map');
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  targets.forEach((el, i) => {
+    el.classList.add('reveal');
+    el.style.transitionDelay = `${Math.min(i % 6, 5) * 60}ms`;
+  });
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  targets.forEach((el) => io.observe(el));
+}
+
+// =========== LIGHTBOX GALERÍA ===========
+function setupLightbox() {
+  const figs = $$('.gallery-grid .gfig img');
+  if (!figs.length) return;
+  let overlay = null;
+  const close = () => {
+    if (!overlay) return;
+    overlay.remove();
+    overlay = null;
+    document.body.style.overflow = '';
+  };
+  figs.forEach((img) => {
+    img.tabIndex = 0;
+    img.setAttribute('role', 'button');
+    img.setAttribute('aria-label', `Mărește imaginea: ${img.alt || ''}`);
+    const open = () => {
+      overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,20,16,.86);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;backdrop-filter:blur(4px)';
+      const big = document.createElement('img');
+      big.src = img.currentSrc || img.src;
+      big.alt = img.alt;
+      big.style.cssText = 'max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.5)';
+      overlay.appendChild(big);
+      overlay.addEventListener('click', close);
+      document.body.appendChild(overlay);
+      document.body.style.overflow = 'hidden';
+      const onKey = (e) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); } };
+      document.addEventListener('keydown', onKey);
+    };
+    img.addEventListener('click', open);
+    img.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+}
+
 // =========== INIT ===========
 document.addEventListener('DOMContentLoaded', () => {
   // Year
@@ -445,10 +597,9 @@ document.addEventListener('DOMContentLoaded', () => {
   updateOpenStatus();
   setInterval(updateOpenStatus, 60000); // refresh every minute
 
-  // Seed demo bookings (first visit only)
-  seedDemoBookings();
-
   setupNavbar();
+  setupReveal();
+  setupLightbox();
 
   // Calendar controls
   const prevBtn = $('#prevWeek');
@@ -476,9 +627,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const newBtn = $('#newBooking');
   if (newBtn) newBtn.addEventListener('click', () => goToStep(1));
 
-  // Build calendar
+  // Imagini din galerie: încărcare lazy (mai rapid pe mobil)
+  $$('.gallery-grid img, .team-photo img').forEach((img) => { img.loading = 'lazy'; img.decoding = 'async'; });
+
+  // Build calendar + disponibilitate reală din backend
   buildCalendar();
   updateSelectedSlotLabel();
+  loadAvailability().then(() => buildCalendar());
+
+  // Reîncarcă disponibilitatea când utilizatorul revine în tab (sloturile se schimbă)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) loadAvailability(true).then(() => buildCalendar());
+  });
+  // ...și periodic, la fiecare 2 minute
+  setInterval(() => loadAvailability(true).then(() => buildCalendar()), 120000);
 });
 
 // =============================================

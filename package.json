@@ -1,0 +1,14 @@
+{
+  "name": "almavet",
+  "version": "2.0.0",
+  "private": true,
+  "description": "AlmaVet — sit static + backend (reservas, admin, sincronización Google Calendar)",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "install:server": "npm --prefix server install"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

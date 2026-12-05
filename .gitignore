@@ -18,3 +18,8 @@
 
 # Sistema
 Thumbs.db
+
+# Backend AlmaVet — secretos y datos locales
+server/node_modules/
+server/.env
+server/data/

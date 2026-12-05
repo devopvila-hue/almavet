@@ -10,13 +10,47 @@
   <meta property="og:title" content="AlmaVet · Cabinet Veterinar Slobozia">
   <meta property="og:description" content="Să fim buni. Atât. 💛 Cabinet veterinar în Slobozia, Ialomița. Programează-te online.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/clinica-exterior.jpg">
+  <meta property="og:locale" content="ro_RO">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://almavet.ro/">
+  <link rel="preload" href="assets/logo.svg" as="image" type="image/svg+xml">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VeterinaryCare",
+    "name": "AlmaVet — Cabinet Veterinar",
+    "image": "assets/clinica-exterior.jpg",
+    "telephone": "+40799587066",
+    "priceRange": "$$",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Bd. Matei Basarab 58, Bloc F1",
+      "addressLocality": "Slobozia",
+      "postalCode": "920072",
+      "addressRegion": "Ialomița",
+      "addressCountry": "RO"
+    },
+    "openingHoursSpecification": [{
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+      "opens": "12:00",
+      "closes": "20:00"
+    }],
+    "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.2", "reviewCount": "104" },
+    "sameAs": ["https://www.facebook.com/"],
+    "employee": { "@type": "Person", "name": "Dr. Ivan Alexandra", "jobTitle": "Medic veterinar" }
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=20261205-1625">
+  <link rel="stylesheet" href="styles.css?v=20261205-1700">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+
+<a href="#programare" class="skip-link">Sari la programare</a>
 
 <!-- ===== NAVBAR ===== -->
 <header class="navbar" id="navbar">
@@ -344,7 +378,7 @@
     <div class="booking-shell">
       <!-- STEPPER -->
       <div class="stepper" role="tablist">
-        <div class="step active" data-step="1"><span>1</span> Dată & oră</div>
+        <div class="step active" data-step="1"><span>1</span> Dată &amp; oră</div>
         <div class="step" data-step="2"><span>2</span> Datele tale</div>
         <div class="step" data-step="3"><span>3</span> Confirmare</div>
       </div>
@@ -364,6 +398,8 @@
         <div class="calendar-grid" id="calendarGrid">
           <!-- Populated by JS -->
         </div>
+
+        <div class="sync-notice" id="syncNotice" hidden></div>
 
         <div class="legend">
           <span><i class="dot free"></i> Disponibil</span>
@@ -389,6 +425,10 @@
             <label>
               Telefon
               <input type="tel" name="phone" autocomplete="tel" placeholder="07xx xxx xxx" required>
+            </label>
+            <label>
+              Email (opțional)
+              <input type="email" name="email" autocomplete="email" placeholder="pentru confirmare pe email">
             </label>
           </div>
           <div class="form-row">
@@ -431,6 +471,8 @@
             <textarea name="notes" rows="3" placeholder="Orice ar trebui să știe Dr. Alexandra înainte de vizită..."></textarea>
           </label>
 
+          <div class="form-message" id="formMessage" hidden role="alert"></div>
+
           <div class="form-actions">
             <button type="button" class="btn btn-ghost" data-go="1">← Înapoi</button>
             <button type="submit" class="btn btn-primary">Continuă →</button>
@@ -442,8 +484,8 @@
       <div class="step-panel" data-panel="3">
         <div class="confirm-card">
           <div class="confirm-icon">✓</div>
-          <h3>Programarea ta a fost înregistrată!</h3>
-          <p>Îți mulțumim. Am salvat slotul și datele tale. Dr. Alexandra te va contacta pentru confirmare în cel mai scurt timp posibil.</p>
+          <h3 id="confirmTitle">Programarea ta a fost înregistrată!</h3>
+          <p id="confirmLead">Îți mulțumim. Am salvat slotul și datele tale. Dr. Alexandra te va contacta pentru confirmare în cel mai scurt timp posibil.</p>
 
           <div class="confirm-summary" id="confirmSummary">
             <!-- Populated by JS -->
@@ -543,7 +585,7 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92Z"/></svg>
             </div>
             <div>
-              <strong>Telefon & WhatsApp</strong>
+              <strong>Telefon &amp; WhatsApp</strong>
               <span><a href="tel:+40799587066">0799 587 066</a></span>
             </div>
           </li>
@@ -638,6 +680,6 @@
   <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
 </a>
 
-<script src="script.js?v=20261205-1625"></script>
+<script src="script.js?v=20261205-1700"></script>
 </body>
 </html>

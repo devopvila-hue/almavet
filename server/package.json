@@ -1,0 +1,20 @@
+{
+  "name": "almavet-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend AlmaVet: reservas, panel admin y sincronización con Google Calendar",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}

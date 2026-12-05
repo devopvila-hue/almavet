@@ -3,268 +3,673 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>Admin · AlmaVet Cabinet Veterinar</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=20261205-1625">
+  <link rel="stylesheet" href="styles.css?v=20261205-1700">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { padding-top: 0; }
-    .admin-page { padding-top: 96px; }
+    .admin-page { padding-top: 40px; padding-bottom: 64px; max-width: 1180px; }
+    .admin-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 14px; font-weight: 600; color: var(--ink-500); margin-bottom: 18px;
+    }
+    .admin-back:hover { color: var(--green-700); }
+    .admin-page h1 { font-family: var(--font-serif); font-size: 2rem; color: var(--ink-900); margin-bottom: 6px; }
+    .admin-page .lead { color: var(--ink-500); margin-bottom: 24px; }
+
+    /* ---------- Login ---------- */
+    .login-card {
+      max-width: 400px; margin: 48px auto; padding: 32px;
+      background: var(--white); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+    }
+    .login-card h1 { font-size: 1.5rem; margin-bottom: 6px; }
+    .login-card p { font-size: 14px; color: var(--ink-500); margin-bottom: 20px; }
+    .login-card label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-700); }
+    .login-card input {
+      width: 100%; margin-top: 6px; padding: 12px 14px;
+      border: 1.5px solid var(--line); border-radius: var(--radius-sm);
+      font-family: inherit; font-size: 15px; background: var(--bg);
+    }
+    .login-card input:focus { outline: none; border-color: var(--green-500); }
+    .login-card button { width: 100%; margin-top: 16px; }
+
+    /* ---------- Panel ---------- */
+    .admin-stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .admin-stat {
+      padding: 16px 18px; background: var(--white);
+      border: 1px solid var(--line); border-radius: var(--radius);
+    }
+    .admin-stat strong { display: block; font-family: var(--font-serif); font-size: 1.7rem; color: var(--green-700); line-height: 1.1; }
+    .admin-stat span { font-size: 12.5px; color: var(--ink-500); }
+
+    .card {
+      background: var(--white); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 20px;
+    }
+    .card h2 {
+      font-family: var(--font-serif); font-size: 1.2rem; color: var(--ink-900);
+      margin-bottom: 4px; display: flex; align-items: center; gap: 10px;
+    }
+    .card .card-lead { font-size: 13.5px; color: var(--ink-500); margin-bottom: 16px; }
+
+    .g-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px;
+    }
+    .badge.ok { background: var(--green-50); color: var(--green-700); }
+    .badge.off { background: rgba(193, 57, 43, .08); color: var(--red-700); }
+    .badge.warn { background: #fdf3e7; color: #8a5a1b; }
+    .g-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+    .g-help { margin-top: 14px; font-size: 13px; color: var(--ink-500); line-height: 1.6; }
+    .g-help code, .admin-foot code {
+      background: var(--cream-100); padding: 1px 5px; border-radius: 5px;
+      font-size: 12px; word-break: break-all;
+    }
+
     .toolbar {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 24px;
-      padding: 16px;
-      background: var(--white);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      align-items: center;
+      display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+      padding: 14px; background: var(--white);
+      border: 1px solid var(--line); border-radius: var(--radius); align-items: center;
     }
     .toolbar input[type="search"], .toolbar select {
-      padding: 10px 14px;
-      border: 1.5px solid var(--line);
-      border-radius: var(--radius);
-      font-family: inherit;
-      font-size: 14px;
-      background: var(--bg);
+      padding: 10px 14px; border: 1.5px solid var(--line);
+      border-radius: var(--radius-sm); font-family: inherit; font-size: 14px; background: var(--bg);
     }
     .toolbar input[type="search"] { flex: 1; min-width: 220px; }
-    .tag-open, .tag-past {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      padding: 3px 8px;
-      border-radius: 999px;
-      text-transform: uppercase;
+
+    .admin-table { width: 100%; border-collapse: collapse; background: var(--white); border-radius: var(--radius); overflow: hidden; }
+    .admin-table th {
+      text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em;
+      color: var(--ink-500); padding: 12px 14px; background: var(--cream-50); border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .admin-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+    .admin-table tr:last-child td { border-bottom: 0; }
+    .admin-table tr.cancelled td { opacity: .55; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+
+    .tag-open, .tag-past, .tag-cancel, .tag-gcal {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+      padding: 3px 8px; border-radius: 999px; text-transform: uppercase; white-space: nowrap;
     }
     .tag-open { background: var(--green-50); color: var(--green-700); }
-    .tag-past { background: rgba(150, 46, 34, .08); color: var(--red-700); }
-    .row-actions { display: flex; gap: 6px; }
+    .tag-past { background: rgba(93, 102, 94, .1); color: var(--ink-500); }
+    .tag-cancel { background: rgba(193, 57, 43, .1); color: var(--red-700); }
+    .tag-gcal { background: #eef4fd; color: #1a56a8; text-transform: none; }
+
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .row-actions button {
-      padding: 6px 10px;
-      font-size: 12.5px;
-      border-radius: 8px;
-      background: var(--cream-100);
-      color: var(--ink-700);
-      font-weight: 600;
+      padding: 6px 10px; font-size: 12.5px; border-radius: 8px;
+      background: var(--cream-100); color: var(--ink-700); font-weight: 600;
     }
-    .row-actions button:hover { background: var(--red-600); color: var(--white); }
+    .row-actions button:hover { background: var(--green-600); color: var(--white); }
+    .row-actions button.danger:hover { background: var(--red-600); }
+
+    .notice {
+      padding: 14px 16px; background: var(--cream-100); border: 1px dashed var(--line);
+      border-radius: var(--radius); margin-bottom: 16px; font-size: 14px; color: var(--ink-500);
+    }
     .admin-foot {
-      margin-top: 32px;
-      padding: 20px;
-      background: var(--green-50);
-      border-radius: var(--radius);
-      font-size: 13.5px;
-      color: var(--ink-700);
-      line-height: 1.55;
+      margin-top: 28px; padding: 18px 20px; background: var(--green-50);
+      border-radius: var(--radius); font-size: 13.5px; color: var(--ink-700); line-height: 1.6;
     }
     .admin-foot strong { color: var(--green-700); }
-    .notice {
-      padding: 14px 16px;
-      background: var(--cream-100);
-      border: 1px dashed var(--line);
-      border-radius: var(--radius);
-      margin-bottom: 16px;
-      font-size: 14px;
-      color: var(--ink-500);
+
+    /* ---------- Modal ---------- */
+    dialog.modal {
+      border: 0; border-radius: var(--radius-lg); padding: 0;
+      max-width: 580px; width: calc(100% - 32px); box-shadow: var(--shadow-xl);
     }
+    dialog.modal::backdrop { background: rgba(22, 26, 23, .45); }
+    .modal-body { padding: 26px; }
+    .modal-body h3 { font-family: var(--font-serif); font-size: 1.3rem; margin-bottom: 16px; }
+    .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-grid label { font-size: 13px; font-weight: 600; color: var(--ink-700); display: block; }
+    .modal-grid input, .modal-grid select, .modal-grid textarea {
+      width: 100%; margin-top: 5px; padding: 10px 12px; font-family: inherit; font-size: 14px;
+      border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--bg);
+    }
+    .modal-grid .full { grid-column: 1 / -1; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    @media (max-width: 560px) { .modal-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
 
 <div class="admin-page container">
-  <a href="index.html" class="admin-back">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-    Înapoi la site
-  </a>
-
-  <h1>Panou administrare AlmaVet</h1>
-  <p class="lead">Programările primite de la clienți. Datele sunt stocate local în acest browser.</p>
-
-  <div class="admin-stats" id="adminStats">
-    <!-- populated by JS -->
+  <!-- ================= LOGIN ================= -->
+  <div id="loginView" hidden>
+    <a href="index.html" class="admin-back">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Înapoi la site
+    </a>
+    <form class="login-card" id="loginForm">
+      <h1>Panou administrare</h1>
+      <p>Introdu parola cabinetului (setată în <code>server/.env</code> → <code>ADMIN_PASSWORD</code>).</p>
+      <label for="password">Parolă
+        <input type="password" id="password" name="password" autocomplete="current-password" required autofocus>
+      </label>
+      <div class="form-message error" id="loginError" hidden></div>
+      <button type="submit" class="btn btn-primary">Intră în panou</button>
+    </form>
   </div>
 
-  <div class="toolbar">
-    <input type="search" id="searchInput" placeholder="Caută după nume, telefon, animal, motiv...">
-    <select id="filterDay">
-      <option value="all">Toate zilele</option>
-      <option value="upcoming">Doar viitoare</option>
-      <option value="past">Doar trecute</option>
-    </select>
-    <button class="btn btn-ghost" id="exportBtn">Exportă CSV</button>
-    <button class="btn btn-ghost" id="clearBtn" style="color:#c1392b;border-color:rgba(193,57,43,.3)">Șterge tot</button>
-  </div>
+  <!-- ================= PANEL ================= -->
+  <div id="panelView" hidden>
+    <a href="index.html" class="admin-back">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Înapoi la site
+    </a>
 
-  <div id="bookingsWrap">
-    <!-- populated by JS -->
-  </div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+      <div>
+        <h1>Panou administrare AlmaVet</h1>
+        <p class="lead">Programările primite de la clienți, sincronizate cu Google Calendar.</p>
+      </div>
+      <button class="btn btn-ghost" id="logoutBtn">Ieși din cont</button>
+    </div>
 
-  <div class="admin-foot">
-    <strong>Notă:</strong> acesta este un panou demonstrativ. Pentru ca Dr. Alexandra să primească automat email/SMS cu fiecare programare, în spatele acestei pagini se poate conecta un serviciu de tip backend (Formspree, Supabase, Firebase sau un API propriu). Spune-ne ce preferință ai și configurăm în 10 minute.
+    <!-- ---------- Google Calendar ---------- -->
+    <section class="card" id="googleCard">
+      <h2>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Sincronizare Google Calendar
+      </h2>
+      <p class="card-lead">Conectează contul de Gmail al cabinetului. Fiecare programare de pe site va apărea automat în calendar, iar orele ocupate în calendar dispar din site.</p>
+
+      <div class="g-status" id="googleStatus">Se verifică…</div>
+
+      <div class="g-actions" id="googleActions" hidden></div>
+
+      <div class="g-help" id="googleHelp" hidden></div>
+    </section>
+
+    <!-- ---------- Stats ---------- -->
+    <div class="admin-stats" id="adminStats"></div>
+
+    <!-- ---------- Toolbar ---------- -->
+    <div class="toolbar">
+      <input type="search" id="searchInput" placeholder="Caută după nume, telefon, animal, motiv...">
+      <select id="filterDay">
+        <option value="all">Toate zilele</option>
+        <option value="upcoming">Doar viitoare</option>
+        <option value="past">Doar trecute</option>
+        <option value="cancelled">Doar anulate</option>
+      </select>
+      <button class="btn btn-primary" id="newBtn">+ Programare nouă</button>
+      <button class="btn btn-ghost" id="exportBtn">Exportă CSV</button>
+      <button class="btn btn-ghost" id="refreshBtn" title="Reîncarcă">↻</button>
+    </div>
+
+    <div id="bookingsWrap"><!-- populated by JS --></div>
+
+    <div class="admin-foot">
+      <strong>Cum funcționează:</strong> programările sunt salvate în baza de date a cabinetului
+      (<code>server/data/</code>) și trimise în Google Calendar. Pentru a schimba parola, contul Gmail
+      sau calendarul folosit, editează fișierul <code>server/.env</code> și repornește serverul.
+    </div>
   </div>
 </div>
 
+<!-- ---------- Modal nueva/editar reserva ---------- -->
+<dialog class="modal" id="bookingModal">
+  <form method="dialog" class="modal-body" id="modalForm">
+    <h3 id="modalTitle">Programare nouă</h3>
+    <input type="hidden" id="m_id">
+    <div class="modal-grid">
+      <label>Nume stăpân <input id="m_ownerName" required></label>
+      <label>Telefon <input id="m_phone" required></label>
+      <label>Animal <input id="m_petName" required></label>
+      <label>Tip animal
+        <select id="m_petType">
+          <option value="câine">Câine</option>
+          <option value="pisică">Pisică</option>
+          <option value="iepure">Iepure</option>
+          <option value="rozător">Rozător</option>
+          <option value="pasăre">Pasăre</option>
+          <option value="altul">Altul</option>
+        </select>
+      </label>
+      <label>Data <input type="date" id="m_dateKey" required></label>
+      <label>Ora
+        <select id="m_hour"></select>
+      </label>
+      <label class="full">Motiv
+        <select id="m_reason">
+          <option>Consultație de rutină</option>
+          <option>Vaccinare</option>
+          <option>Microcipare</option>
+          <option>Deparazitare</option>
+          <option>Eliberare pașaport</option>
+          <option>Analize</option>
+          <option>Ecografie</option>
+          <option>Chirurgie</option>
+          <option>Salon cosmetică</option>
+          <option>Urgență</option>
+          <option>Altceva</option>
+        </select>
+      </label>
+      <label class="full">Email (opțional) <input type="email" id="m_email"></label>
+      <label class="full">Detalii <textarea id="m_notes" rows="2"></textarea></label>
+    </div>
+    <div class="form-message error" id="modalError" hidden></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="modalCancel">Anulează</button>
+      <button type="button" class="btn btn-primary" id="modalSave">Salvează</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
-const STORAGE_KEY = 'almavet_bookings_v1';
+/* =============================================
+   AlmaVet — Panou administrare (conectat la backend)
+   ============================================= */
+const API_BASE = (window.ALMAVET_API_BASE || '/api');
 const romanianDays = ['Duminică','Luni','Marți','Miercuri','Joi','Vineri','Sâmbătă'];
 const romanianMonths = ['ianuarie','februarie','martie','aprilie','mai','iunie','iulie','august','septembrie','octombrie','noiembrie','decembrie'];
 const pad = (n) => String(n).padStart(2, '0');
-function escapeHtml(str) {
-  return String(str || '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[c]));
+
+const state = { bookings: [], google: null, admin: false };
+
+const $ = (s) => document.querySelector(s);
+const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+async function api(path, options = {}) {
+  const res = await fetch(API_BASE + path, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+  let json = null;
+  try { json = await res.json(); } catch (e) { /* noop */ }
+  if (!res.ok) {
+    const err = new Error((json && json.error) || `Eroare ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return json;
 }
 
-function loadBookings() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) { return []; }
+/* ---------- Fechas ---------- */
+function parseDateKey(k) {
+  const [y, m, d] = k.split('-').map(Number);
+  return new Date(y, m - 1, d);
 }
-
-function saveBookings(arr) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
-}
-
 function isPast(b) {
-  const [y, m, d] = b.dateKey.split('-').map(Number);
-  const slot = new Date(y, m - 1, d, b.hour + 1, 0, 0);
-  return slot.getTime() < Date.now();
+  const d = parseDateKey(b.dateKey);
+  d.setHours(b.hour + 1, 0, 0, 0);
+  return d.getTime() < Date.now();
+}
+function formatDate(b) {
+  const d = parseDateKey(b.dateKey);
+  return `${romanianDays[d.getDay()]}, ${d.getDate()} ${romanianMonths[d.getMonth()]} ${d.getFullYear()} · ${pad(b.hour)}:00 – ${pad(b.hour + 1)}:00`;
 }
 
-function formatDate(b) {
-  const [y, m, d] = b.dateKey.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  return `${romanianDays[date.getDay()]}, ${d} ${romanianMonths[date.getMonth()]} ${y} · ${pad(b.hour)}:00 – ${pad(b.hour+1)}:00`;
+/* ---------- Auth ---------- */
+async function checkAuth() {
+  try {
+    const me = await api('/admin/me');
+    state.admin = !!me.admin;
+  } catch (e) {
+    state.admin = false;
+  }
+  $('#loginView').hidden = state.admin;
+  $('#panelView').hidden = !state.admin;
+  if (state.admin) initPanel();
+}
+
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errEl = $('#loginError');
+  errEl.hidden = true;
+  try {
+    await api('/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ password: $('#password').value }),
+    });
+    $('#password').value = '';
+    state.admin = true;
+    $('#loginView').hidden = true;
+    $('#panelView').hidden = false;
+    initPanel();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.hidden = false;
+  }
+});
+
+$('#logoutBtn').addEventListener('click', async () => {
+  await api('/admin/logout', { method: 'POST' }).catch(() => {});
+  location.reload();
+});
+
+/* ---------- Google ---------- */
+function renderGoogle() {
+  const g = state.google || {};
+  const statusEl = $('#googleStatus');
+  const actionsEl = $('#googleActions');
+  const helpEl = $('#googleHelp');
+  actionsEl.innerHTML = '';
+  actionsEl.hidden = false;
+
+  if (!g.configured) {
+    statusEl.innerHTML = `<span class="badge warn">⚠️ Neconfigurat</span>
+      <span style="font-size:13.5px;color:var(--ink-500)">Lipsesc <code>GOOGLE_CLIENT_ID</code> / <code>GOOGLE_CLIENT_SECRET</code> din <code>server/.env</code>.</span>`;
+    helpEl.hidden = false;
+    helpEl.innerHTML = `
+      <strong>Pași pentru a conecta contul de Gmail:</strong>
+      <ol style="margin:8px 0 0 18px;line-height:1.8">
+        <li>Deschide <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> și creează un proiect.</li>
+        <li>Activează <b>Google Calendar API</b> (APIs &amp; Services → Library).</li>
+        <li>Configurează <b>OAuth consent screen</b> (tip Extern) și adaugă adresa Gmail a cabinetului ca <b>test user</b>.</li>
+        <li>Credentials → <b>Create OAuth client ID</b> → tip <b>Web application</b>.</li>
+        <li>Authorized redirect URI: <code>${escapeHtml(location.origin)}/auth/google/callback</code></li>
+        <li>Copiază Client ID și Client Secret în <code>server/.env</code>, repornește serverul și reîncarcă pagina.</li>
+      </ol>`;
+    return;
+  }
+
+  if (g.connected) {
+    statusEl.innerHTML = `<span class="badge ok">✅ Conectat</span>
+      <span style="font-size:14px"><b>${escapeHtml(g.account || 'cont Gmail')}</b></span>
+      <span style="font-size:13px;color:var(--ink-500)">Calendar: <code>${escapeHtml(g.calendarId)}</code> · fus orar: ${escapeHtml(g.timezone)}</span>`;
+
+    const calSel = document.createElement('select');
+    calSel.id = 'calendarSelect';
+    calSel.style.cssText = 'padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:13.5px;background:var(--bg)';
+    calSel.innerHTML = (g.calendars && g.calendars.length ? g.calendars : [{ id: g.calendarId, summary: g.calendarId }])
+      .map(c => `<option value="${escapeHtml(c.id)}" ${c.id === g.calendarId ? 'selected' : ''}>${escapeHtml(c.summary)}${c.primary ? ' (principal)' : ''}</option>`)
+      .join('');
+    calSel.title = 'Calendarul în care se scriu programările (se schimbă din server/.env → GOOGLE_CALENDAR_ID)';
+    actionsEl.appendChild(calSel);
+
+    const resyncBtn = document.createElement('button');
+    resyncBtn.className = 'btn btn-ghost';
+    resyncBtn.textContent = '↻ Retrimite programările în calendar';
+    resyncBtn.addEventListener('click', async () => {
+      resyncBtn.disabled = true;
+      resyncBtn.textContent = 'Se sincronizează…';
+      try {
+        const r = await api('/admin/google/resync', { method: 'POST' });
+        alert(`Sincronizare completă: ${r.created} create, ${r.updated} actualizate, ${r.failed} erori.`);
+      } catch (e) {
+        alert(e.message);
+      }
+      resyncBtn.disabled = false;
+      resyncBtn.textContent = '↻ Retrimite programările în calendar';
+    });
+    actionsEl.appendChild(resyncBtn);
+
+    const discBtn = document.createElement('button');
+    discBtn.className = 'btn btn-ghost';
+    discBtn.style.cssText = 'color:#c1392b;border-color:rgba(193,57,43,.3)';
+    discBtn.textContent = 'Deconectează Gmail';
+    discBtn.addEventListener('click', async () => {
+      if (!confirm('Deconectezi contul de Gmail? Programările nu vor mai ajunge în Google Calendar.')) return;
+      await api('/admin/google/disconnect', { method: 'POST' });
+      await loadGoogle();
+    });
+    actionsEl.appendChild(discBtn);
+
+    helpEl.hidden = false;
+    helpEl.innerHTML = `Programările noi apar automat în calendar ca evenimente de 1 oră, cu numele stăpânului, telefonul, animalul și motivul vizitei.
+      Orele ocupate în calendar (inclusiv evenimentele personale) nu mai pot fi rezervate de pe site.`;
+    return;
+  }
+
+  statusEl.innerHTML = `<span class="badge off">Neconectat</span>
+    <span style="font-size:13.5px;color:var(--ink-500)">Contul de Gmail al cabinetului nu este conectat.</span>`;
+
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-primary';
+  btn.textContent = '🔗 Conectează Gmail / Google Calendar';
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const { url } = await api('/admin/google/connect');
+      location.href = url;
+    } catch (e) {
+      alert(e.message);
+      btn.disabled = false;
+    }
+  });
+  actionsEl.appendChild(btn);
+
+  helpEl.hidden = false;
+  helpEl.innerHTML = `Apasă butonul și autentifică-te cu adresa Gmail a cabinetului. Vei vedea ecranul de permisiuni Google
+    (acces la calendar și, opțional, trimitere de email pentru notificări).`;
+}
+
+async function loadGoogle() {
+  try {
+    state.google = await api('/admin/google/status');
+  } catch (e) {
+    state.google = { configured: false };
+  }
+  renderGoogle();
+}
+
+/* ---------- Datos ---------- */
+async function loadBookings() {
+  try {
+    const data = await api('/admin/bookings');
+    state.bookings = data.bookings || [];
+    if (data.google) state.google = { ...(state.google || {}), ...data.google };
+  } catch (e) {
+    if (e.status === 401) { location.reload(); return; }
+    state.bookings = [];
+    alert(e.message);
+  }
+  render();
 }
 
 function render() {
-  let bookings = loadBookings();
-  bookings.sort((a, b) => {
+  const bookings = [...state.bookings].sort((a, b) => {
     if (a.dateKey !== b.dateKey) return a.dateKey.localeCompare(b.dateKey);
     return a.hour - b.hour;
   });
 
-  // Stats
-  const total = bookings.length;
-  const upcoming = bookings.filter(b => !isPast(b)).length;
-  const today = bookings.filter(b => {
-    const [y, m, d] = b.dateKey.split('-').map(Number);
-    const t = new Date();
-    return y === t.getFullYear() && m === t.getMonth() + 1 && d === t.getDate();
-  }).length;
-  const pets = new Set(bookings.map(b => (b.petName || '').toLowerCase()).filter(Boolean)).size;
+  const active = bookings.filter(b => b.status !== 'cancelled');
+  const upcoming = active.filter(b => !isPast(b)).length;
+  const todayKey = new Date().toLocaleDateString('en-CA');
+  const today = active.filter(b => b.dateKey === todayKey).length;
+  const pets = new Set(active.map(b => (b.petName || '').toLowerCase())).size;
 
-  document.getElementById('adminStats').innerHTML = `
-    <div class="admin-stat"><strong>${total}</strong><span>Total programări</span></div>
+  $('#adminStats').innerHTML = `
+    <div class="admin-stat"><strong>${bookings.length}</strong><span>Total programări</span></div>
     <div class="admin-stat"><strong>${upcoming}</strong><span>Viitoare</span></div>
     <div class="admin-stat"><strong>${today}</strong><span>Astăzi</span></div>
     <div class="admin-stat"><strong>${pets}</strong><span>Animale unice</span></div>
   `;
 
-  // Filter
-  const search = (document.getElementById('searchInput').value || '').toLowerCase();
-  const filterDay = document.getElementById('filterDay').value;
-  let filtered = bookings.filter(b => {
-    if (filterDay === 'upcoming' && isPast(b)) return false;
-    if (filterDay === 'past' && !isPast(b)) return false;
+  const search = ($('#searchInput').value || '').toLowerCase();
+  const filterDay = $('#filterDay').value;
+  const filtered = bookings.filter(b => {
+    const past = isPast(b);
+    if (filterDay === 'cancelled') { if (b.status !== 'cancelled') return false; }
+    else {
+      if (b.status === 'cancelled') return false;
+      if (filterDay === 'upcoming' && past) return false;
+      if (filterDay === 'past' && !past) return false;
+    }
     if (search) {
-      const blob = `${b.ownerName} ${b.phone} ${b.petName} ${b.petType} ${b.reason} ${b.notes}`.toLowerCase();
+      const blob = `${b.ownerName} ${b.phone} ${b.email} ${b.petName} ${b.petType} ${b.reason} ${b.notes} ${b.id}`.toLowerCase();
       if (!blob.includes(search)) return false;
     }
     return true;
   });
 
-  const wrap = document.getElementById('bookingsWrap');
-
+  const wrap = $('#bookingsWrap');
   if (!filtered.length) {
-    wrap.innerHTML = `
-      <div class="notice">
-        ${total ? 'Nicio programare nu se potrivește cu filtrul tău.' : 'Încă nu există programări. Fă una din pagina principală pentru a vedea cum funcționează.'}
-      </div>
-    `;
+    wrap.innerHTML = `<div class="notice">${bookings.length
+      ? 'Nicio programare nu se potrivește cu filtrul tău.'
+      : 'Încă nu există programări. Fă una din pagina principală pentru a vedea cum funcționează.'}</div>`;
     return;
   }
 
   const rows = filtered.map(b => `
-    <tr data-id="${b.id}">
-      <td><strong>${escapeHtml(b.ownerName)}</strong><br><small style="color:var(--ink-500)"><a href="tel:${escapeHtml(b.phone)}">${escapeHtml(b.phone)}</a></small></td>
+    <tr data-id="${escapeHtml(b.id)}" class="${b.status === 'cancelled' ? 'cancelled' : ''}">
+      <td>
+        <strong>${escapeHtml(b.ownerName)}</strong><br>
+        <small style="color:var(--ink-500)"><a href="tel:${escapeHtml(b.phone)}">${escapeHtml(b.phone)}</a></small>
+        ${b.email ? `<br><small style="color:var(--ink-500)"><a href="mailto:${escapeHtml(b.email)}">${escapeHtml(b.email)}</a></small>` : ''}
+      </td>
       <td>${escapeHtml(b.petName)} <small style="color:var(--ink-500)">(${escapeHtml(b.petType)})</small></td>
-      <td>${escapeHtml(b.reason)}</td>
-      <td>${formatDate(b)} ${isPast(b) ? '<span class="tag-past">Trecut</span>' : '<span class="tag-open">Viitor</span>'}</td>
-      <td><small style="color:var(--ink-500);font-family:monospace">${b.id.slice(0,12)}</small></td>
+      <td>${escapeHtml(b.reason)}${b.notes ? `<br><small style="color:var(--ink-500)">${escapeHtml(b.notes)}</small>` : ''}</td>
+      <td>${formatDate(b)}
+        ${b.status === 'cancelled' ? '<span class="tag-cancel">Anulată</span>'
+          : (isPast(b) ? '<span class="tag-past">Trecut</span>' : '<span class="tag-open">Viitor</span>')}
+        ${b.googleEventId ? '<br><small class="tag-gcal" style="margin-top:4px;display:inline-block">Google Calendar</small>' : ''}
+      </td>
+      <td><small style="color:var(--ink-500);font-family:monospace">${escapeHtml(b.id)}</small></td>
       <td class="row-actions">
-        <button onclick="deleteBooking('${b.id}')">Șterge</button>
+        <button data-act="edit">Editează</button>
+        ${b.status !== 'cancelled' ? '<button data-act="cancel" class="danger">Anulează</button>' : ''}
+        <button data-act="delete" class="danger">Șterge</button>
       </td>
     </tr>
   `).join('');
 
   wrap.innerHTML = `
-    <table class="admin-table">
-      <thead>
-        <tr>
-          <th>Stăpân</th>
-          <th>Animal</th>
-          <th>Motiv</th>
-          <th>Data & ora</th>
-          <th>Cod</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>${rows}</tbody>
-    </table>
-  `;
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr><th>Stăpân</th><th>Animal</th><th>Motiv</th><th>Data &amp; ora</th><th>Cod</th><th></th></tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
 }
 
-function deleteBooking(id) {
-  if (!confirm('Sigur ștergi această programare?')) return;
-  const bookings = loadBookings().filter(b => b.id !== id);
-  saveBookings(bookings);
-  render();
-}
+/* ---------- Acciones ---------- */
+$('#bookingsWrap').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const tr = btn.closest('tr');
+  const id = tr.dataset.id;
+  const b = state.bookings.find(x => x.id === id);
+  if (!b) return;
 
-function exportCSV() {
-  const bookings = loadBookings();
-  if (!bookings.length) { alert('Nu există programări de exportat.'); return; }
-  const headers = ['Cod','Data','Oră început','Oră sfârșit','Stăpân','Telefon','Animal','Tip animal','Motiv','Detalii','Creat la'];
-  const csv = [headers.join(',')];
-  bookings.forEach(b => {
-    const [y, m, d] = b.dateKey.split('-').map(Number);
-    const cells = [
-      b.id, b.dateKey, `${pad(b.hour)}:00`, `${pad(b.hour+1)}:00`,
-      b.ownerName, b.phone, b.petName, b.petType, b.reason,
-      (b.notes || '').replace(/\n/g, ' '),
-      b.createdAt,
-    ].map(v => `"${String(v).replace(/"/g, '""')}"`);
-    csv.push(cells.join(','));
-  });
-  const blob = new Blob(["\uFEFF" + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `almavet-programari-${new Date().toISOString().slice(0,10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+  if (btn.dataset.act === 'edit') return openModal(b);
 
-function clearAll() {
-  if (!confirm('Ștergi TOATE programările? Acțiunea e ireversibilă.')) return;
-  localStorage.removeItem(STORAGE_KEY);
-  render();
-}
+  if (btn.dataset.act === 'cancel') {
+    if (!confirm(`Anulezi programarea lui ${b.ownerName} (${b.petName}) din ${formatDate(b)}?`)) return;
+    try {
+      await api(`/admin/bookings/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'cancelled' }),
+      });
+      await loadBookings();
+    } catch (err) { alert(err.message); }
+  }
 
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('searchInput').addEventListener('input', render);
-  document.getElementById('filterDay').addEventListener('change', render);
-  document.getElementById('exportBtn').addEventListener('click', exportCSV);
-  document.getElementById('clearBtn').addEventListener('click', clearAll);
-  render();
+  if (btn.dataset.act === 'delete') {
+    if (!confirm(`Ștergi definitiv programarea lui ${b.ownerName} (${b.petName})?`)) return;
+    try {
+      await api(`/admin/bookings/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await loadBookings();
+    } catch (err) { alert(err.message); }
+  }
 });
+
+$('#searchInput').addEventListener('input', render);
+$('#filterDay').addEventListener('change', render);
+$('#refreshBtn').addEventListener('click', () => { loadBookings(); loadGoogle(); });
+$('#exportBtn').addEventListener('click', () => { location.href = `${API_BASE}/admin/export.csv`; });
+
+/* ---------- Modal ---------- */
+const modal = $('#bookingModal');
+const hourSelect = $('#m_hour');
+for (let h = 12; h < 20; h++) {
+  const o = document.createElement('option');
+  o.value = h;
+  o.textContent = `${pad(h)}:00 – ${pad(h + 1)}:00`;
+  hourSelect.appendChild(o);
+}
+
+function openModal(b = null) {
+  $('#modalError').hidden = true;
+  $('#modalTitle').textContent = b ? 'Editează programarea' : 'Programare nouă';
+  $('#m_id').value = b ? b.id : '';
+  $('#m_ownerName').value = b ? b.ownerName : '';
+  $('#m_phone').value = b ? b.phone : '';
+  $('#m_petName').value = b ? b.petName : '';
+  $('#m_petType').value = b ? b.petType : 'câine';
+  $('#m_dateKey').value = b ? b.dateKey : new Date().toLocaleDateString('en-CA');
+  $('#m_hour').value = b ? b.hour : 12;
+  $('#m_reason').value = b ? b.reason : 'Consultație de rutină';
+  $('#m_email').value = b ? b.email || '' : '';
+  $('#m_notes').value = b ? b.notes || '' : '';
+  modal.showModal();
+}
+
+$('#newBtn').addEventListener('click', () => openModal(null));
+$('#modalCancel').addEventListener('click', () => modal.close());
+
+$('#modalSave').addEventListener('click', async () => {
+  const id = $('#m_id').value;
+  const body = {
+    ownerName: $('#m_ownerName').value,
+    phone: $('#m_phone').value,
+    email: $('#m_email').value,
+    petName: $('#m_petName').value,
+    petType: $('#m_petType').value,
+    reason: $('#m_reason').value,
+    notes: $('#m_notes').value,
+    dateKey: $('#m_dateKey').value,
+    hour: Number($('#m_hour').value),
+  };
+  const errEl = $('#modalError');
+  errEl.hidden = true;
+  try {
+    if (id) {
+      await api(`/admin/bookings/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) });
+    } else {
+      await api('/admin/bookings', { method: 'POST', body: JSON.stringify(body) });
+    }
+    modal.close();
+    await loadBookings();
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.hidden = false;
+  }
+});
+
+/* ---------- Init ---------- */
+async function initPanel() {
+  await loadGoogle();
+  await loadBookings();
+
+  // Rezultatul revenirii de la Google OAuth
+  const params = new URLSearchParams(location.search);
+  if (params.get('google')) {
+    const ok = params.get('google') === 'ok';
+    const msg = params.get('msg');
+    if (ok) {
+      const n = document.createElement('div');
+      n.className = 'notice';
+      n.style.cssText = 'background:var(--green-50);border-color:var(--green-200);color:var(--green-700)';
+      n.textContent = '✅ Contul de Gmail a fost conectat. Programările vor fi sincronizate cu Google Calendar.';
+      $('#googleCard').prepend(n);
+    } else {
+      alert('Conectarea la Google a eșuat: ' + (msg || 'necunoscut'));
+    }
+    history.replaceState({}, '', location.pathname);
+  }
+}
+
+checkAuth();
 </script>
 </body>
 </html>
